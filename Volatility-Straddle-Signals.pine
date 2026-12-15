@@ -1,0 +1,20 @@
+//@version=6
+indicator("Indian F&O - Volatility/Straddle Signals", overlay=true)
+
+atrLen = input.int(14, "ATR Length")
+lookback = input.int(20, "IV-Proxy Lookback")
+zThreshold = input.float(1.5, "Volatility Z Threshold")
+
+atr = ta.atr(atrLen)
+volMean = ta.sma(atr, lookback)
+volStd = ta.stdev(atr, lookback)
+volZ = volStd == 0 ? 0 : (atr - volMean) / volStd
+
+buyStraddle = volZ < -zThreshold
+sellStraddle = volZ > zThreshold
+
+bgcolor(buyStraddle ? color.new(color.teal, 88) : sellStraddle ? color.new(color.red, 88) : na)
+if ta.crossover(volZ, zThreshold)
+    label.new(bar_index, high, "SELL STRADDLE\nOnly hedged/defined risk", style=label.style_label_down, color=color.red)
+if ta.crossunder(volZ, -zThreshold)
+    label.new(bar_index, low, "BUY STRADDLE\nCheck actual IV/liquidity", style=label.style_label_up, color=color.teal)

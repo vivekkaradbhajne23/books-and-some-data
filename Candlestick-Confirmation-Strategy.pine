@@ -1,0 +1,31 @@
+//@version=6
+indicator("Indian F&O - Candlestick Confirmation", overlay=true)
+
+rsiLen = input.int(7, "RSI Length")
+trendLen = input.int(50, "Trend EMA")
+
+body = math.abs(close - open)
+rangeSize = high - low
+smallBody = body <= rangeSize * 0.25
+upperShadow = high - math.max(open, close)
+lowerShadow = math.min(open, close) - low
+hammer = smallBody and lowerShadow >= body * 2 and close > open
+shootingStar = smallBody and upperShadow >= body * 2 and close < open
+bullEngulf = close > open and close[1] < open[1] and close > open[1] and open < close[1]
+bearEngulf = close < open and close[1] > open[1] and open > close[1] and close < open[1]
+morningStar = close[2] < open[2] and smallBody and close > open
+eveningStar = close[2] > open[2] and smallBody and close < open
+
+rsi = ta.rsi(close, rsiLen)
+trend = ta.ema(close, trendLen)
+longSetup = close > trend and rsi < 70 and (hammer or bullEngulf or morningStar)
+shortSetup = close < trend and rsi > 30 and (shootingStar or bearEngulf or eveningStar)
+
+if longSetup
+    label.new(bar_index, low, "BUY candle\nRSI " + str.tostring(rsi, "#.1"), style=label.style_label_up, color=color.teal)
+    alert("BUY: bullish candlestick confirmation", alert.freq_once_per_bar)
+if shortSetup
+    label.new(bar_index, high, "SELL candle\nRSI " + str.tostring(rsi, "#.1"), style=label.style_label_down, color=color.red)
+    alert("SELL: bearish candlestick confirmation", alert.freq_once_per_bar)
+
+plot(trend, "50 EMA", color=color.orange)

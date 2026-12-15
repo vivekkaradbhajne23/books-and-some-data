@@ -1,0 +1,33 @@
+//@version=6
+indicator("AG Indian F&O Last-Hour Intraday", overlay=true)
+
+narrowBars = input.int(5, "Narrow-Range Bars")
+rangePct = input.float(0.70, "Narrow Range as % of 20-bar ATR")
+volumeMult = input.float(1.25, "Relative Volume Multiplier")
+atrLen = input.int(14, "ATR Length")
+exitHour = input.int(10, "Exit by Hour")
+
+isLastHour = hour(time) == 14 and minute(time) >= 30 or hour(time) == 15
+isNextFirstHour = hour(time) == 9 or hour(time) == 10 and minute(time) <= 15
+rangeSize = high - low
+atr = ta.atr(atrLen)
+avgVolume = ta.sma(volume, 20)
+highVolume = avgVolume == 0 ? false : volume >= avgVolume * volumeMult
+narrow = rangeSize <= atr * rangePct
+
+longBreakout = isLastHour and narrow and ta.crossover(close, ta.highest(high, narrowBars)[1]) and highVolume
+shortBreakdown = isLastHour and narrow and ta.crossunder(close, ta.lowest(low, narrowBars)[1]) and highVolume
+var float dayHigh = na
+var float dayLow = na
+dayHigh := isLastHour ? ta.highest(high, 390) : na
+dayLow := isLastHour ? ta.lowest(low, 390) : na
+
+if longBreakout
+    label.new(bar_index, low, "BUY 2:30+\nExit next 9:15-10:15", style=label.style_label_up, color=color.teal)
+    alert("BUY: AG last-hour narrow-range breakout", alert.freq_once_per_bar)
+if shortBreakdown
+    label.new(bar_index, high, "SELL 2:30+\nExit next 9:15-10:15", style=label.style_label_down, color=color.red)
+    alert("SELL: AG last-hour narrow-range breakdown", alert.freq_once_per_bar)
+
+plotshape(longBreakout, "BUY", shape.triangleup, location.belowbar, color.teal)
+plotshape(shortBreakdown, "SELL", shape.triangledown, location.abovebar, color.red)

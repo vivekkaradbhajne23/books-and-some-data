@@ -1,0 +1,37 @@
+//@version=6
+indicator("Indian F&O - Trendline Retest", overlay=true)
+
+leftBars = input.int(5, "Pivot Left Bars")
+rightBars = input.int(5, "Pivot Right Bars")
+volumeMult = input.float(1.20, "Volume Multiplier")
+
+pivotHigh = ta.pivothigh(high, leftBars, rightBars)
+pivotLow = ta.pivotlow(low, leftBars, rightBars)
+var float priorHigh = na
+var float priorLow = na
+var float lineHigh = na
+var float lineLow = na
+
+if not na(pivotHigh)
+    priorHigh := pivotHigh
+if not na(pivotLow)
+    priorLow := pivotLow
+
+avgVolume = ta.sma(volume, 20)
+highVolume = avgVolume == 0 ? false : volume >= avgVolume * volumeMult
+longBreak = not na(priorLow) and ta.crossover(close, priorLow) and highVolume
+shortBreak = not na(priorHigh) and ta.crossunder(close, priorHigh) and highVolume
+longRetest = longBreak or not na(priorLow) and ta.lowest(low, 3) <= priorLow and close > priorLow
+shortRetest = shortBreak or not na(priorHigh) and ta.highest(high, 3) >= priorHigh and close < priorHigh
+
+if longRetest
+    label.new(bar_index, low, "BUY: pivot/trend break", style=label.style_label_up, color=color.teal)
+    alert("BUY: trendline/pivot break", alert.freq_once_per_bar)
+if shortRetest
+    label.new(bar_index, high, "SELL: pivot/trend break", style=label.style_label_down, color=color.red)
+    alert("SELL: trendline/pivot break", alert.freq_once_per_bar)
+
+plot(priorLow, "Prior Pivot Low", color=color.green)
+plot(priorHigh, "Prior Pivot High", color=color.red)
+plotshape(longRetest, "BUY", shape.triangleup, location.belowbar, color.teal)
+plotshape(shortRetest, "SELL", shape.triangledown, location.abovebar, color.red)

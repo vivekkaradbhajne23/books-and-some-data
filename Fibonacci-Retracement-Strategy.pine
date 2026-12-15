@@ -1,0 +1,44 @@
+//@version=6
+indicator("Indian F&O - Fibonacci Retracement", overlay=true, max_bars_back=500)
+
+swingLen = input.int(10, "Swing Length")
+fibStart = input.float(0.382)
+fibEnd = input.float(0.618)
+rsiLen = input.int(7, "RSI Confirmation")
+
+swingHigh = ta.pivothigh(high, swingLen, swingLen)
+swingLow = ta.pivotlow(low, swingLen, swingLen)
+var float highestSwing = na
+var float lowestSwing = na
+var float fib38 = na
+var float fib50 = na
+var float fib62 = na
+var float fib75 = na
+
+if not na(swingHigh)
+    highestSwing := swingHigh
+if not na(swingLow)
+    lowestSwing := swingLow
+
+uptrend = not na(highestSwing) and not na(lowestSwing) and highestSwing > lowestSwing
+if uptrend
+    fib38 := lowestSwing + (highestSwing - lowestSwing) * 0.382
+    fib50 := lowestSwing + (highestSwing - lowestSwing) * 0.5
+    fib62 := lowestSwing + (highestSwing - lowestSwing) * 0.618
+    fib75 := lowestSwing + (highestSwing - lowestSwing) * 0.75
+
+rsi = ta.rsi(close, rsiLen)
+longZone = uptrend and close >= fib38 and close <= fib62 and ta.rsi(close, rsiLen) > 30
+shortZone = uptrend and close <= highestSwing - (highestSwing - lowestSwing) * 0.382
+
+if longZone and ta.crossover(close, fib38)
+    label.new(bar_index, low, "BUY: Fib 38-62 zone\nRSI " + str.tostring(rsi, "#.1"), style=label.style_label_up, color=color.teal)
+    alert("BUY: Fibonacci retracement zone", alert.freq_once_per_bar)
+if uptrend and close <= fib62 and close >= fib38 and ta.crossunder(close, fib62)
+    label.new(bar_index, high, "SELL: Fib 38-62 zone\nwatch for breakdown", style=label.style_label_down, color=color.red)
+    alert("SELL: Fibonacci retracement breakdown", alert.freq_once_per_bar)
+
+plot(uptrend ? fib38 : na, "38.2%", color=color.green)
+plot(uptrend ? fib50 : na, "50%", color=color.orange)
+plot(uptrend ? fib62 : na, "61.8%", color=color.red)
+plot(uptrend ? fib75 : na, "75%", color=color.maroon)

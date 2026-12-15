@@ -1,0 +1,23 @@
+//@version=6
+indicator("Indian F&O - 20/60 ROC Scanner", overlay=true)
+
+roc20Len = input.int(20, "Swing ROC Length")
+roc60Len = input.int(60, "Medium ROC Length")
+priceFilter = input.float(200, "Minimum Price")
+volumeFilter = input.float(100000, "Minimum 1-day Volume")
+
+roc20 = ta.roc(close, roc20Len)
+roc60 = ta.roc(close, roc60Len)
+eligible = close >= priceFilter and volume >= volumeFilter
+
+longSetup = eligible and roc20 > 0 and ta.crossover(roc20, 0)
+shortSetup = eligible and roc20 < 0 and ta.crossunder(roc20, 0)
+
+if longSetup
+    label.new(bar_index, low, "STRONG ROC\n20D " + str.tostring(roc20, "#.1") + "%", style=label.style_label_up, color=color.teal)
+if shortSetup
+    label.new(bar_index, high, "WEAK ROC\n20D " + str.tostring(roc20, "#.1") + "%", style=label.style_label_down, color=color.red)
+
+plot(roc20, "20-day ROC", color=color.orange)
+plot(roc60, "60-day ROC", color=color.blue)
+plot(0, "Zero", color=color.gray)

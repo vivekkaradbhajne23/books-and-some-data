@@ -1,0 +1,21 @@
+//@version=6
+indicator("Indian F&O - Directional Option Spread Signals", overlay=true)
+
+emaLen = input.int(50, "Trend EMA")
+adxLen = input.int(14, "ADX Length")
+rsiLen = input.int(7, "RSI Length")
+
+[diPlus, diMinus, adx] = ta.dmi(adxLen, adxLen)
+trend = ta.ema(close, emaLen)
+rsi = ta.rsi(close, rsiLen)
+bullSetup = close > trend and diPlus > diMinus and adx >= 20
+bearSetup = close < trend and diMinus > diPlus and adx >= 20
+
+if ta.crossover(close, trend) and bullSetup
+    label.new(bar_index, low, "BULL SPREAD\nDebit: bull call\nCredit: bull put", style=label.style_label_up, color=color.teal)
+    alert("Bull directional spread setup", alert.freq_once_per_bar)
+if ta.crossunder(close, trend) and bearSetup
+    label.new(bar_index, high, "BEAR SPREAD\nDebit: bear put\nCredit: bear call", style=label.style_label_down, color=color.red)
+    alert("Bear directional spread setup", alert.freq_once_per_bar)
+
+plot(trend, "Trend EMA", color=color.orange)

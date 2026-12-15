@@ -1,0 +1,35 @@
+//@version=6
+indicator("Indian F&O - 30-Minute Gap Fade", overlay=true)
+
+gapPct = input.float(2.0, "Minimum Gap %")
+waitMinutes = input.int(30, "Wait After Open")
+
+newSession = ta.change(time("D")) != 0
+var float previousHigh = na
+var float previousLow = na
+var float firstHigh = na
+var float firstLow = na
+var float gapHigh = na
+var float gapLow = na
+
+if newSession
+    previousHigh := high[1]
+    previousLow := low[1]
+    firstHigh := high
+    firstLow := low
+else
+    firstHigh := math.max(nz(firstHigh, high), high)
+    firstLow := math.min(nz(firstLow, low), low)
+
+minutesFromOpen = (hour(time) - 9) * 60 + minute(time) - 15
+gapUp = close > previousHigh and (close / previousHigh - 1) * 100 >= gapPct
+gapDown = close < previousLow and (previousLow / close - 1) * 100 >= gapPct
+longSetup = gapDown and minutesFromOpen >= waitMinutes and ta.crossover(close, firstHigh)
+shortSetup = gapUp and minutesFromOpen >= waitMinutes and ta.crossunder(close, firstLow)
+
+if longSetup
+    label.new(bar_index, low, "BUY gap fade", style=label.style_label_up, color=color.teal)
+    alert("BUY: gap-down fade after 30 minutes", alert.freq_once_per_bar)
+if shortSetup
+    label.new(bar_index, high, "SELL gap fade", style=label.style_label_down, color=color.red)
+    alert("SELL: gap-up fade after 30 minutes", alert.freq_once_per_bar)

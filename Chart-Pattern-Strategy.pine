@@ -1,0 +1,27 @@
+//@version=6
+indicator("Indian F&O - Breakout Chart Patterns", overlay=true)
+
+donchianLen = input.int(20, "Donchian Length")
+volumeMult = input.float(1.20, "Volume Multiplier")
+insideBars = input.int(5, "Narrow-Range Bars")
+
+donchianHigh = ta.highest(high, donchianLen)
+donchianLow = ta.lowest(low, donchianLen)
+avgVolume = ta.sma(volume, 20)
+highVolume = avgVolume == 0 ? false : volume >= avgVolume * volumeMult
+rangeAtr = ta.atr(14)
+narrowRange = ta.highest(high, insideBars) - ta.lowest(low, insideBars) <= rangeAtr * 1.5
+
+upBreak = ta.crossover(close, donchianHigh[1]) and highVolume
+downBreak = ta.crossunder(close, donchianLow[1]) and highVolume
+
+if upBreak
+    label.new(bar_index, low, "BUY: breakout\nConfirm pattern + volume", style=label.style_label_up, color=color.teal)
+    alert("BUY: Donchian breakout", alert.freq_once_per_bar)
+if downBreak
+    label.new(bar_index, high, "SELL: breakdown\nConfirm pattern + volume", style=label.style_label_down, color=color.red)
+    alert("SELL: Donchian breakdown", alert.freq_once_per_bar)
+
+plot(donchianHigh, "20-bar High", color=color.green)
+plot(donchianLow, "20-bar Low", color=color.red)
+bgcolor(narrowRange ? color.new(color.orange, 85) : na)

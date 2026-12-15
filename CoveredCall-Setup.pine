@@ -1,0 +1,19 @@
+//@version=6
+indicator("Indian F&O - Covered Call Setup", overlay=true)
+
+trendLen = input.int(50, "Trend EMA")
+adxLen = input.int(14, "ADX Length")
+rsiLen = input.int(7, "RSI Length")
+
+[diPlus, diMinus, adx] = ta.dmi(adxLen, adxLen)
+trend = ta.ema(close, trendLen)
+rsi = ta.rsi(close, rsiLen)
+sidewaysOrUp = close >= trend and adx < 30
+notOverbought = rsi < 70
+lowVolatility = ta.atr(14) / close < 0.03
+coveredSetup = sidewaysOrUp and notOverbought and lowVolatility
+
+plot(trend, "50 EMA", color=color.orange)
+bgcolor(coveredSetup ? color.new(color.teal, 90) : na)
+if ta.crossover(close, trend) and coveredSetup
+    label.new(bar_index, low, "COVERED-CALL CANDIDATE", style=label.style_label_up, color=color.teal)

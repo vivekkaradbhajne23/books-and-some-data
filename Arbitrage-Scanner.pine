@@ -1,0 +1,23 @@
+//@version=6
+indicator("Cash-Futures Arbitrage Scanner")
+
+spotSymbol = input.symbol("NSE:NIFTY", "Spot Symbol")
+futureSymbol = input.symbol("NSE:NIFTY1!", "Futures Symbol")
+annualTarget = input.float(18, "Annualized Target %")
+
+spot = request.security(spotSymbol, timeframe.period, close)
+futures = request.security(futureSymbol, timeframe.period, close)
+basis = spot == 0 ? na : (futures / spot - 1) * 100
+daysToExpiry = input.int(30, "Approx. Days to Expiry")
+annualized = basis * 365 / daysToExpiry
+
+cashBuyFutureSell = annualized >= annualTarget
+cashSellFutureBuy = annualized <= -annualTarget
+
+plot(basis, "Basis %")
+plot(annualized, "Annualized Carry %", color=color.orange)
+bgcolor(cashBuyFutureSell ? color.new(color.teal, 85) : cashSellFutureBuy ? color.new(color.red, 85) : na)
+if ta.change(cashBuyFutureSell) and cashBuyFutureSell
+    alert("Cash buy / futures sell: positive carry above target", alert.freq_once_per_bar)
+if ta.change(cashSellFutureBuy) and cashSellFutureBuy
+    alert("Cash sell / futures buy: negative carry above target", alert.freq_once_per_bar)

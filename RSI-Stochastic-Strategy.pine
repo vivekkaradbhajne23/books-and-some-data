@@ -1,0 +1,37 @@
+//@version=6
+indicator("Indian F&O - RSI Stochastic Contra Trend", overlay=true)
+
+rsiLen = input.int(7, "Daily RSI Length")
+stochK = input.int(7, "%K Length")
+stochD = input.int(10, "%D Length")
+pivotLen = input.int(20, "Pivot Length")
+weeklyTrendLen = input.int(50, "Daily 50 EMA")
+
+rsi = ta.rsi(close, rsiLen)
+stochVal = ta.stoch(close, high, low, stochK)
+stochSlow = ta.sma(stochVal, stochD)
+dailyTrend = ta.ema(close, weeklyTrendLen)
+
+weeklyClose = request.security(syminfo.tickerid, "1W", close)
+weeklySma = request.security(syminfo.tickerid, "1W", ta.ema(close, weeklyTrendLen))
+higherTrendUp = weeklyClose > weeklySma
+higherTrendDown = weeklyClose < weeklySma
+
+pivotHigh = ta.pivothigh(high, pivotLen, pivotLen)
+pivotLow = ta.pivotlow(low, pivotLen, pivotLen)
+longTrigger = higherTrendUp and ta.crossover(rsi, 30) and ta.crossover(stochVal, stochSlow)
+shortTrigger = higherTrendDown and ta.crossunder(rsi, 70) and ta.crossunder(stochVal, stochSlow)
+
+if longTrigger
+    label.new(bar_index, low, "BUY\nRSI/stoch oversold\nwait for pivot break", style=label.style_label_up, color=color.teal)
+    alert("BUY setup: weekly up, daily RSI/stochastic oversold", alert.freq_once_per_bar)
+if shortTrigger
+    label.new(bar_index, high, "SELL\nRSI/stoch overbought\nwait for pivot break", style=label.style_label_down, color=color.red)
+    alert("SELL setup: weekly down, daily RSI/stochastic overbought", alert.freq_once_per_bar)
+
+plot(dailyTrend, "Daily 50 EMA", color=color.orange)
+h = plot(70, "Overbought", color=color.gray)
+l = plot(30, "Oversold", color=color.gray)
+plot(rsi, "RSI", color=color.purple)
+plot(stochVal, "Stoch %K", color=color.blue)
+plot(stochSlow, "Stoch %D", color=color.aqua)

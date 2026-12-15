@@ -1,0 +1,33 @@
+//@version=6
+indicator("Indian F&O - ADX DMI Trend", overlay=true, max_labels_count=500)
+
+adxLen = input.int(14, "ADX Length")
+trendLen = input.int(20, "Trend EMA")
+entryAdx = input.float(20, "Minimum ADX")
+rVolLen = input.int(20, "Relative Volume Length")
+volumeMult = input.float(1.1, "Volume Multiplier")
+
+[diPlus, diMinus, adx] = ta.dmi(adxLen, adxLen)
+emaTrend = ta.ema(close, trendLen)
+avgVolume = ta.sma(volume, rVolLen)
+relVol = avgVolume == 0 ? 0 : volume / avgVolume
+
+longSetup = ta.crossover(diPlus, diMinus) and adx >= entryAdx and close > emaTrend
+shortSetup = ta.crossunder(diPlus, diMinus) and adx >= entryAdx and close < emaTrend
+
+score = 0
+score += adx >= 30 ? 35 : adx >= entryAdx ? 20 : 0
+score += close > emaTrend ? 25 : close < emaTrend ? -25 : 0
+score += diPlus > diMinus ? 20 : diMinus > diPlus ? -20 : 0
+score += relVol >= volumeMult ? 20 : 10
+
+if longSetup
+    label.new(bar_index, low, "BUY\nADX " + str.tostring(adx, "#.1") + "\nScore " + str.tostring(score), style=label.style_label_up, color=color.teal, textcolor=color.white)
+    alert("BUY signal: ADX " + str.tostring(adx), alert.freq_once_per_bar)
+if shortSetup
+    label.new(bar_index, high, "SELL\nADX " + str.tostring(adx, "#.1") + "\nScore " + str.tostring(score), style=label.style_label_down, color=color.red, textcolor=color.white)
+    alert("SELL signal: ADX " + str.tostring(adx), alert.freq_once_per_bar)
+
+plot(emaTrend, "Trend EMA", color=color.orange)
+plotshape(longSetup, "BUY", shape.triangleup, location.belowbar, color.teal, size=size.tiny)
+plotshape(shortSetup, "SELL", shape.triangledown, location.abovebar, color.red, size=size.tiny)
