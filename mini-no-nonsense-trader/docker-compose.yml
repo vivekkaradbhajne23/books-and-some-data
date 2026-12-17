@@ -1,0 +1,7 @@
+services:
+  scalper:
+    build: .
+    container_name: flattrade-scalper
+    env_file:
+      - .env
+    restart: unless-stopped
